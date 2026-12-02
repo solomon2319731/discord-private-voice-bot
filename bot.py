@@ -8,7 +8,6 @@ from typing import Any
 
 import discord
 from discord import app_commands
-from discord.ext import commands
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -41,7 +40,15 @@ intents = discord.Intents.default()
 intents.guilds = True
 intents.members = True
 intents.voice_states = True
-bot = commands.Bot(command_prefix="!", intents=intents)
+
+
+class PrivateRoomClient(discord.Client):
+    def __init__(self) -> None:
+        super().__init__(intents=intents)
+        self.tree = app_commands.CommandTree(self)
+
+
+bot = PrivateRoomClient()
 
 
 def guild_config(guild_id: int) -> dict[str, Any]:
@@ -49,10 +56,8 @@ def guild_config(guild_id: int) -> dict[str, Any]:
 
 
 def room_owner(channel: discord.VoiceChannel) -> int | None:
-    try:
-        return int(channel.topic.split("owner:", 1)[1].split()[0]) if channel.topic and "owner:" in channel.topic else None
-    except (ValueError, IndexError):
-        return None
+    owner_id = guild_config(channel.guild.id).get("rooms", {}).get(str(channel.id))
+    return int(owner_id) if owner_id is not None else None
 
 
 async def owner_check(interaction: discord.Interaction) -> discord.VoiceChannel | None:
@@ -203,7 +208,6 @@ async def create_room(member: discord.Member, trigger: discord.VoiceChannel) -> 
         bitrate=min(trigger.bitrate, member.guild.bitrate_limit),
         user_limit=0,
         overwrites=None,
-        topic=f"개인 음성방 owner:{member.id}",
         reason=f"{member}님의 자동 개인방 생성",
     )
     config["rooms"][str(channel.id)] = member.id
