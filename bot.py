@@ -207,7 +207,6 @@ async def create_room(member: discord.Member, trigger: discord.VoiceChannel) -> 
         category=trigger.category,
         bitrate=min(trigger.bitrate, member.guild.bitrate_limit),
         user_limit=0,
-        overwrites=None,
         reason=f"{member}님의 자동 개인방 생성",
     )
     config["rooms"][str(channel.id)] = member.id
